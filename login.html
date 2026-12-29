@@ -60,6 +60,7 @@
     message.textContent = 'You are logged in as ' + (info.full_name || user.email) + (info.role ? ' (' + info.role + ').' : '.');
     form.querySelectorAll('label, button').forEach(el => el.hidden = true);
     logout.hidden = false;
+    if (info.role === 'athlete') message.insertAdjacentHTML('beforeend', ' <a href="profile.html" style="color:#ff7a00">Edit my profile</a>');
   }
 
   if (db) db.auth.getSession().then(({ data }) => { if (data.session) showUser(data.session.user); });
