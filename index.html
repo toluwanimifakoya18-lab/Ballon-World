@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ballon World</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #0b1c3a; color: #fff; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 40px; background: #08142b; }
+    nav .logo { font-size: 24px; font-weight: bold; color: #ff7a00; }
+    nav a { color: #fff; text-decoration: none; margin-left: 24px; }
+    .hero { position: relative; height: 80vh; display: flex; align-items: center; justify-content: center; text-align: center; background-size: cover; background-position: center; transition: background-image 1s; }
+    .hero::before { content: ''; position: absolute; inset: 0; background: rgba(8,20,43,0.6); }
+    .hero-content { position: relative; max-width: 700px; padding: 20px; }
+    .hero h1 { font-size: 48px; margin-bottom: 16px; }
+    .hero p { font-size: 20px; margin-bottom: 28px; }
+    .btn { display: inline-block; padding: 14px 28px; margin: 6px; border-radius: 6px; text-decoration: none; font-weight: bold; }
+    .btn-primary { background: #ff7a00; color: #fff; }
+    .btn-outline { border: 2px solid #ff7a00; color: #ff7a00; }
+    section { padding: 50px 40px; text-align: center; }
+    .sports { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+    .sport { background: #12284f; padding: 20px 30px; border-radius: 10px; }
+    footer { background: #08142b; padding: 20px; text-align: center; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="logo">Ballon World</div>
+    <div>
+      <a href="#">Athletes</a>
+      <a href="#">Scouts</a>
+      <a href="#">Store</a>
+      <a href="#">Forums</a>
+      <a href="signup.html">Sign up</a>
+    </div>
+  </nav>
+
+  <div class="hero" id="hero">
+    <div class="hero-content">
+      <h1>Where athletes get seen</h1>
+      <p>Show your talent. Get found by scouts and agents.</p>
+      <a class="btn btn-primary" href="signup.html?role=athlete">I'm an athlete</a>
+    <a class="btn btn-outline" href="signup.html?role=scout">I'm a scout</a>
+    </div>
+  </div>
+
+  <section>
+    <h2>Every sport, one place</h2>
+    <br>
+    <div class="sports">
+      <div class="sport">Football</div>
+      <div class="sport">Basketball</div>
+      <div class="sport">Athletics</div>
+      <div class="sport">Tennis</div>
+    </div>
+  </section>
+
+  <footer>&copy; Ballon World</footer>
+
+  <script>
+    const photos = [
+      'images/football.jpg',
+      'images/basketball.jpg',
+      'images/athletics.jpg'
+    ];
+    let i = 0;
+    const hero = document.getElementById('hero');
+    function show() { hero.style.backgroundImage = "url('" + photos[i] + "')"; i = (i + 1) % photos.length; }
+    show();
+    setInterval(show, 4000);
+  </script>
+</body>
+</html>

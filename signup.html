@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign up | Ballon World</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #0b1c3a; color: #fff; min-height: 100vh; }
+  nav { display: flex; justify-content: space-between; padding: 16px 40px; background: #08142b; }
+  nav a { color: #fff; text-decoration: none; }
+  nav .logo { font-size: 24px; font-weight: bold; color: #ff7a00; }
+  main { max-width: 440px; margin: 40px auto; padding: 0 20px; }
+  h1 { margin-bottom: 24px; }
+  label { display: block; margin-bottom: 16px; }
+  input[type=text], input[type=email], input[type=password] {
+    width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border-radius: 6px;
+    border: 2px solid #2a4478; background: #12284f; color: #fff; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
+  fieldset { border: none; margin-bottom: 24px; }
+  legend { margin-bottom: 8px; }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .roles label { margin: 0; padding: 14px 4px; text-align: center; background: #12284f; border-radius: 6px; cursor: pointer; border: 2px solid #2a4478; }
+  .roles label:has(input:checked) { border-color: #ff7a00; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; background: #ff7a00; color: #08142b; cursor: pointer; }
+  #message { margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="index.html">Ballon World</a>
+  <a href="#">Log in</a>
+</nav>
+
+<main>
+  <h1>Create your account</h1>
+  <form id="signup">
+    <fieldset>
+      <legend>I am joining as</legend>
+      <div class="roles">
+        <label><input type="radio" name="role" value="athlete" required> Athlete</label>
+        <label><input type="radio" name="role" value="scout"> Scout</label>
+        <label><input type="radio" name="role" value="agent"> Agent</label>
+      </div>
+    </fieldset>
+    <label>Full name <input type="text" name="name" autocomplete="name" required></label>
+    <label>Email <input type="email" name="email" autocomplete="email" required></label>
+    <label>Password (at least 8 characters) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <button type="submit">Create account</button>
+    <p id="message" role="status"></p>
+  </form>
+</main>
+
+<script>
+  // Preselect the role from links like signup.html?role=scout
+  const role = new URLSearchParams(location.search).get('role');
+  document.querySelectorAll('input[name=role]').forEach(r => { if (r.value === role) r.checked = true; });
+
+  document.getElementById('signup').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('message').textContent =
+      'The form works. No account was saved because the database is not connected yet.';
+  });
+</script>
+</body>
+</html>
