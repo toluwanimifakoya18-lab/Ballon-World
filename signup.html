@@ -13,7 +13,7 @@
   main { max-width: 440px; margin: 40px auto; padding: 0 20px; }
   h1 { margin-bottom: 24px; }
   label { display: block; margin-bottom: 16px; }
-  input[type=text], input[type=email], input[type=password] {
+  input[type=text], input[type=email], input[type=password], input[type=date] {
     width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border-radius: 6px;
     border: 2px solid #2a4478; background: #12284f; color: #fff; }
   input:focus-visible, button:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
@@ -23,13 +23,14 @@
   .roles label { margin: 0; padding: 14px 4px; text-align: center; background: #12284f; border-radius: 6px; cursor: pointer; border: 2px solid #2a4478; }
   .roles label:has(input:checked) { border-color: #ff7a00; }
   button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; background: #ff7a00; color: #08142b; cursor: pointer; }
+  [hidden] { display: none !important; }
   #message { margin-top: 16px; line-height: 1.5; }
 </style>
 </head>
 <body>
 <nav>
   <a class="logo" href="index.html">Ballon World</a>
-  <a href="#">Log in</a>
+  <a href="login.html">Log in</a>
 </nav>
 
 <main>
@@ -43,7 +44,15 @@
         <label><input type="radio" name="role" value="agent"> Agent</label>
       </div>
     </fieldset>
-    <label>Full name <input type="text" name="name" autocomplete="name" required></label>
+    <label id="parentBox"><input type="checkbox" name="parent" id="parent"> I am a parent or guardian, aged 18 or above, opening a profile for my child</label>
+    <label>Your full name <input type="text" name="name" autocomplete="name" required></label>
+    <div id="childFields" hidden>
+      <label>Child's full name <input type="text" name="child_name"></label>
+    </div>
+    <label><span id="dobText">Your date of birth</span> <input type="date" name="dob" id="dob" required></label>
+    <div id="approval" hidden>
+      <label>Parent or guardian's email <input type="email" name="parent_email"></label>
+    </div>
     <label>Email <input type="email" name="email" autocomplete="email" required></label>
     <label>Password (at least 8 characters) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
     <button type="submit">Create account</button>
@@ -63,14 +72,56 @@
 
   const form = document.getElementById('signup');
   const message = document.getElementById('message');
+  const parent = document.getElementById('parent');
+  const dob = document.getElementById('dob');
+  dob.max = new Date().toISOString().slice(0, 10);
+
+  function ageFrom(value) {
+    const b = new Date(value), t = new Date();
+    let age = t.getFullYear() - b.getFullYear();
+    if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) age--;
+    return age;
+  }
+
+  function update() {
+    const athlete = form.elements.role.value === 'athlete';
+    document.getElementById('parentBox').hidden = !athlete;
+    if (!athlete) parent.checked = false;
+    const age = dob.value ? ageFrom(dob.value) : null;
+    const teen = !parent.checked && athlete && age !== null && age >= 16 && age < 18;
+    document.getElementById('childFields').hidden = !parent.checked;
+    form.elements.child_name.required = parent.checked;
+    document.getElementById('dobText').textContent = parent.checked ? "Child's date of birth" : 'Your date of birth';
+    document.getElementById('approval').hidden = !teen;
+    form.elements.parent_email.required = teen;
+  }
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  update();
+
+  function ageProblem(f) {
+    const age = ageFrom(f.get('dob'));
+    if (f.get('parent')) return age < 18 ? '' : 'A parent can only open a profile for a child under 18.';
+    if (f.get('role') !== 'athlete') return age >= 18 ? '' : 'Scouts and agents must be 18 or above.';
+    if (age < 16) return 'You are under 16. Ask a parent or guardian to open your profile.';
+    if (age < 18 && f.get('parent_email').toLowerCase() === f.get('email').toLowerCase())
+      return "Your parent's email must be different from yours.";
+    return '';
+  }
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!db) { message.textContent = 'Could not load. Check your internet and refresh.'; return; }
     const button = form.querySelector('button');
     const f = new FormData(form);
+    const problem = ageProblem(f);
+    if (problem) { message.textContent = problem; return; }
     button.disabled = true;
     message.textContent = 'Creating your account...';
-    const options = { data: { full_name: f.get('name'), role: f.get('role') } };
+    const options = { data: { full_name: f.get('name'), role: f.get('role'), dob: f.get('dob') } };
+    const d = options.data;
+    if (f.get('parent')) { d.opened_by_parent = true; d.child_name = f.get('child_name'); }
+    else if (ageFrom(f.get('dob')) < 18) { d.parent_email = f.get('parent_email'); d.parent_approved = false; }
     if (location.protocol.startsWith('http')) options.emailRedirectTo = new URL('index.html', location.href).href;
     try {
       const { data, error } = await db.auth.signUp({ email: f.get('email'), password: f.get('password'), options });
@@ -78,6 +129,7 @@
       else {
         message.textContent = data.session ? 'Account created.' : 'Check your email for a confirmation link.';
         form.reset();
+        update();
       }
     } catch (err) {
       message.textContent = 'Something went wrong. Check your internet and try again.';
