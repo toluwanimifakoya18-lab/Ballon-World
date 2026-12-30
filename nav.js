@@ -64,10 +64,14 @@
           card.style.background = "linear-gradient(rgba(8,20,43,.65), rgba(8,20,43,.92)), url('" +
             pics[n % pics.length] + "') center/cover";
         });
+        // A fixed layer behind the page; phones ignore "fixed" backgrounds on body.
+        const layer = document.createElement('div');
+        layer.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:-1;pointer-events:none';
+        document.body.appendChild(layer);
         let n = 1;
         const paint = () => {
-          document.body.style.background = "linear-gradient(rgba(11,28,58,.85), rgba(11,28,58,.85)), url('" +
-            pics[n++ % pics.length] + "') center/cover fixed #0b1c3a";
+          layer.style.background = "linear-gradient(rgba(11,28,58,.65), rgba(11,28,58,.65)), url('" +
+            pics[n++ % pics.length] + "') center/cover";
         };
         paint();
         setInterval(paint, 6000);
