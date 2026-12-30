@@ -85,6 +85,9 @@
       add(card, 'p', [p.sport, p.pos, p.location, p.age_group].filter(Boolean).join(' | '));
       if (p.bio) add(card, 'p', p.bio);
       if (p.skills) add(card, 'p', 'Skills: ' + p.skills);
+      const posts = add(card, 'a', 'View photos and videos');
+      posts.href = 'media.html?athlete=' + p.id;
+      posts.style.cssText = 'display:block;color:#ff7a00';
       if (p.video_url) {
         const link = add(card, 'a', 'Watch highlights');
         link.href = p.video_url; link.target = '_blank'; link.rel = 'noopener';

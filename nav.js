@@ -32,11 +32,13 @@
         role === 'athlete'
           ? ['\u2b50', 'My profile', 'Update your photo, skills and highlights', 'profile.html']
           : ['\ud83d\udd0d', 'Find athletes', 'Search by sport, position and location', 'search.html'],
+        ...(role === 'athlete' ? [['\ud83c\udfac', 'My posts', 'Upload photos and videos', 'media.html']] : []),
         ['\ud83d\udecd\ufe0f', 'Store', 'Browse sports equipment', 'store.html'],
         ['\ud83d\udc64', 'My account', 'View your details or log out', 'login.html']
       ];
       if ((await db.rpc('is_admin')).data === true)
-        cards.push(['\ud83d\udee1\ufe0f', 'Admin', 'Review and approve accounts', 'admin.html']);
+        cards.push(['\ud83d\udee1\ufe0f', 'Admin', 'Review and approve accounts', 'admin.html'],
+          ['\ud83c\udfac', 'Review posts', 'Approve photos and videos', 'media.html']);
 
       const section = document.createElement('section');
       section.style.cssText = 'display:flex;flex-wrap:wrap;gap:20px;justify-content:center';
