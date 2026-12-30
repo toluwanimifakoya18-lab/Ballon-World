@@ -40,3 +40,24 @@ body { overflow-wrap: anywhere; }
   #results[style*="snap"] { height: 80svh !important; }
   #results[style*="snap"] article { height: 80svh !important; }
 }
+
+/* Photo banners: your new picture shows if uploaded, otherwise an existing one */
+main:has(h1)::before { content: ""; display: block; height: 180px; margin-bottom: 20px; border-radius: 18px;
+  background: linear-gradient(transparent 40%, rgba(7,17,31,.9)), var(--banner, url('football.jpg') center/cover); }
+main:has(#profile), main:has(#login) { --banner: url('athletes.jpg') center/cover, url('athletics.jpg') center/cover; }
+main:has(#search) { --banner: url('scouts.jpg') center/cover, url('football.jpg') center/cover; }
+main:has(#apply) { --banner: url('store.jpg') center/cover, url('basketball.jpg') center/cover; }
+main:has(#topic) { --banner: url('forums.jpg') center/cover, url('athletics.jpg') center/cover; }
+
+/* Sport cards with photos */
+.sport { flex: 1 1 220px; max-width: 300px; min-height: 180px; display: flex; align-items: flex-end;
+  font-size: 24px; text-transform: uppercase; text-shadow: 0 2px 6px #000; transition: transform .2s; }
+.sport:nth-child(1) { background: linear-gradient(transparent, rgba(7,17,31,.85)), url('football.jpg') center/cover !important; }
+.sport:nth-child(2) { background: linear-gradient(transparent, rgba(7,17,31,.85)), url('basketball.jpg') center/cover !important; }
+.sport:nth-child(3) { background: linear-gradient(transparent, rgba(7,17,31,.85)), url('athletics.jpg') center/cover !important; }
+.sport:nth-child(4) { background: linear-gradient(transparent, rgba(7,17,31,.85)), url('tennis.jpg') center/cover, linear-gradient(#1a376b, #12284f) !important; }
+.sport:hover, section > a:hover { transform: translateY(-6px); }
+section > a { transition: transform .2s; }
+.hero-content { animation: rise .8s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) { .hero-content { animation: none; } .sport:hover, section > a:hover { transform: none; } }
