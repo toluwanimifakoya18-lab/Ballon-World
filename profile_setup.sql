@@ -27,6 +27,6 @@ create policy "own athlete photo" on storage.objects
   using (bucket_id = 'athlete-photos' and name = (select auth.uid())::text)
   with check (bucket_id = 'athlete-photos' and name = (select auth.uid())::text);
 
-grant usage on schema public to authenticated;
+  grant usage on schema public to authenticated;
 grant select on public.athlete_accounts to authenticated;
 grant select, insert, update on public.athlete_profiles to authenticated;
