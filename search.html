@@ -64,6 +64,13 @@
     return el;
   }
 
+  async function report(athlete_id, media_id) {
+    const reason = (prompt('Why are you reporting this?') || '').trim();
+    if (!reason) return;
+    const { error } = await db.from('reports').insert({ athlete_id, media_id, reason: reason.slice(0, 300) });
+    alert(error ? error.message : 'Thank you. Your report was sent.');
+  }
+
   async function search() {
     message.textContent = 'Searching...';
     const f = new FormData(form);
@@ -88,6 +95,8 @@
       const posts = add(card, 'a', 'View photos and videos');
       posts.href = 'media.html?athlete=' + p.id;
       posts.style.cssText = 'display:block;color:#ff7a00';
+      const flag = add(card, 'button', 'Report profile');
+      flag.addEventListener('click', () => report(p.id, null));
       if (p.video_url) {
         const link = add(card, 'a', 'Watch highlights');
         link.href = p.video_url; link.target = '_blank'; link.rel = 'noopener';

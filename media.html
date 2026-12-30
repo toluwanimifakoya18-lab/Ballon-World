@@ -93,6 +93,13 @@
     });
   }
 
+  async function report(athlete_id, media_id) {
+    const reason = (prompt('Why are you reporting this?') || '').trim();
+    if (!reason) return;
+    const { error } = await db.from('reports').insert({ athlete_id, media_id, reason: reason.slice(0, 300) });
+    alert(error ? error.message : 'Thank you. Your report was sent.');
+  }
+
   async function list() {
     let query = db.from('athlete_media').select('*').order('created_at', { ascending: false });
     if (athlete) query = query.eq('athlete_id', athlete);
@@ -117,6 +124,7 @@
       if (p.caption) add(card, 'p', p.caption);
       if (p.id in counts) add(card, 'p', '\ud83d\udc41 ' + counts[p.id] + (counts[p.id] === 1 ? ' view' : ' views'));
       add(card, 'p', p.approved ? 'Approved' : 'Waiting for approval');
+      if (!admin && p.athlete_id !== me) add(card, 'button', 'Report').addEventListener('click', () => report(p.athlete_id, p.id));
       if (admin) action(card, p.approved ? 'Hide' : 'Approve', async () =>
         (await db.from('athlete_media').update({ approved: !p.approved }).eq('id', p.id)).error);
       if (admin || p.athlete_id === me) action(card, 'Delete', async () =>

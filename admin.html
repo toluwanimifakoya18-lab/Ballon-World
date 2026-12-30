@@ -37,6 +37,7 @@
 <main>
   <h1>Admin</h1>
   <p id="message" role="status">Loading...</p>
+  <div id="reports"></div>
   <div id="results"></div>
 </main>
 
@@ -92,6 +93,40 @@
     }
   }
 
+  async function listReports() {
+    const box = document.getElementById('reports');
+    const { data, error } = await db.from('reports').select('*, athlete_accounts(full_name, child_name), athlete_media(path)')
+      .order('created_at');
+    box.replaceChildren();
+    if (error) { add(box, 'p', 'Reports: ' + error.message); return; }
+    add(box, 'h2', data.length + ' open reports');
+    for (const r of data) {
+      const card = add(box, 'article', '');
+      card.style.cssText = 'border:2px solid #ff7a00;padding:16px;border-radius:10px;margin:12px 0';
+      const who = r.athlete_accounts || {};
+      add(card, 'p', (who.child_name || who.full_name) + (r.media_id ? ' | post' : ' | profile'));
+      add(card, 'p', 'Reason: ' + r.reason);
+      if (r.athlete_media) {
+        const link = add(card, 'a', 'View the reported post');
+        link.target = '_blank'; link.style.cssText = 'display:block;color:#ff7a00';
+        db.storage.from('athlete-media').createSignedUrl(r.athlete_media.path, 3600).then(x => { if (x.data) link.href = x.data.signedUrl; });
+      }
+      const act = (text, run) => {
+        const b = add(card, 'button', text);
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          const problem = (await run()).error || (await db.from('reports').delete().eq('id', r.id)).error;
+          if (problem) { message.textContent = problem.message; b.disabled = false; }
+          else { listReports(); list(); }
+        });
+      };
+      act(r.media_id ? 'Hide post' : 'Hide athlete', async () => r.media_id
+        ? db.from('athlete_media').update({ approved: false }).eq('id', r.media_id)
+        : db.rpc('admin_set_approved', { account: r.athlete_id, value: false }));
+      act('Dismiss report', async () => ({}));
+    }
+  }
+
   async function load() {
     if (!db) { message.textContent = 'Could not load. Check your internet and refresh.'; return; }
     const { data: { session } } = await db.auth.getSession();
@@ -100,6 +135,7 @@
     if (error) { message.textContent = error.message; return; }
     if (!data) { message.textContent = 'This page is for the site admin only.'; return; }
     list();
+    listReports();
   }
 
   load();
