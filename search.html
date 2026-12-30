@@ -97,6 +97,12 @@
       posts.style.cssText = 'display:block;color:#ff7a00';
       const flag = add(card, 'button', 'Report profile');
       flag.addEventListener('click', () => report(p.id, null));
+      if (p.age_group !== 'Under 18') add(card, 'button', 'Contact').addEventListener('click', async () => {
+        const note = (prompt('Your message (10 to 500 characters)') || '').trim();
+        if (!note) return;
+        const { error } = await db.rpc('send_request', { athlete: p.id, note });
+        alert(error ? error.message : 'Request sent.');
+      });
       if (p.video_url) {
         const link = add(card, 'a', 'Watch highlights');
         link.href = p.video_url; link.target = '_blank'; link.rel = 'noopener';
