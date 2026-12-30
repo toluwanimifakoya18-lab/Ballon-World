@@ -21,6 +21,57 @@
       'overflow:hidden;vertical-align:middle;text-decoration:none';
     (nav.lastElementChild || nav).appendChild(link);
 
+    const hero = document.querySelector('.hero-content');
+    if (hero) {
+      const role = user.user_metadata.role;
+      hero.querySelector('h1').textContent = 'Welcome back, ' + name.split(' ')[0];
+      hero.querySelector('p').textContent = role === 'athlete'
+        ? 'Keep your profile fresh and show what you can do.' : 'Discover your next talent.';
+
+      const cards = [
+        role === 'athlete'
+          ? ['\u2b50', 'My profile', 'Update your photo, skills and highlights', 'profile.html']
+          : ['\ud83d\udd0d', 'Find athletes', 'Search by sport, position and location', 'search.html'],
+        ['\ud83d\udecd\ufe0f', 'Store', 'Browse sports equipment', 'store.html'],
+        ['\ud83d\udc64', 'My account', 'View your details or log out', 'login.html']
+      ];
+      if ((await db.rpc('is_admin')).data === true)
+        cards.push(['\ud83d\udee1\ufe0f', 'Admin', 'Review and approve accounts', 'admin.html']);
+
+      const section = document.createElement('section');
+      section.style.cssText = 'display:flex;flex-wrap:wrap;gap:20px;justify-content:center';
+      for (const [icon, title, text, href] of cards) {
+        const card = document.createElement('a');
+        card.href = href;
+        card.style.cssText = 'flex:1 1 220px;max-width:280px;padding:24px;border-radius:14px;color:#fff;' +
+          'text-decoration:none;background:linear-gradient(145deg,#1a376b,#12284f);border-top:4px solid #ff7a00';
+        for (const [value, size] of [[icon, '36px'], [title, '20px'], [text, '14px']]) {
+          const line = document.createElement('div');
+          line.textContent = value;
+          line.style.cssText = 'font-size:' + size + ';margin-bottom:8px';
+          card.appendChild(line);
+        }
+        section.appendChild(card);
+      }
+      document.querySelector('.hero').after(section);
+
+      // Reuse the banner photos from index.html behind the whole page.
+      const pics = typeof photos !== 'undefined' ? photos : [];
+      if (pics.length) {
+        section.querySelectorAll('a').forEach((card, n) => {
+          card.style.background = "linear-gradient(rgba(8,20,43,.65), rgba(8,20,43,.92)), url('" +
+            pics[n % pics.length] + "') center/cover";
+        });
+        let n = 1;
+        const paint = () => {
+          document.body.style.background = "linear-gradient(rgba(11,28,58,.85), rgba(11,28,58,.85)), url('" +
+            pics[n++ % pics.length] + "') center/cover fixed #0b1c3a";
+        };
+        paint();
+        setInterval(paint, 6000);
+      }
+    }
+
     const { data } = await db.storage.from('athlete-photos').createSignedUrl(user.id, 3600);
     if (data) {
       const img = new Image();
