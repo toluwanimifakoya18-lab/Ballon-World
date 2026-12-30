@@ -1,0 +1,19 @@
+img, video { max-width: 100%; }
+body { overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  nav { flex-direction: column !important; align-items: center !important; gap: 10px; padding: 12px !important; }
+  nav > div:last-child:not(.logo) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; }
+  nav a { margin-left: 0 !important; padding: 8px 2px; }
+  .hero { height: auto !important; min-height: 70vh; }
+  .hero h1 { font-size: 32px !important; }
+  .hero p { font-size: 17px !important; }
+  .hero .btn { display: block; margin: 10px 0; }
+  section { padding: 32px 16px !important; }
+  .sport { flex: 1 1 40%; padding: 16px !important; }
+  main { margin: 20px auto !important; padding: 0 14px !important; }
+  h1 { font-size: 26px; }
+  body { background-attachment: scroll !important; }
+  #results[style*="snap"] { height: 80svh !important; }
+  #results[style*="snap"] article { height: 80svh !important; }
+}
