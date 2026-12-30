@@ -24,8 +24,6 @@
     footer { background: #08142b; padding: 20px; text-align: center; font-size: 14px; }
   </style>
 </head>
-<script src="nav.js"></script>
-<link rel="stylesheet" href="mobile.css">
 <body>
   <nav>
     <div class="logo">Ballon World</div>
@@ -62,18 +60,14 @@
   <footer>&copy; Ballon World</footer>
 
   <script>
-    const photos =
-      const photos = [
-  'football.jpg',
-  'basketball.jpg',
-  'athletics.jpg'
-];
-    ];
+    const photos = ['football.jpg', 'basketball.jpg', 'athletics.jpg'];
     let i = 0;
     const hero = document.getElementById('hero');
     function show() { hero.style.backgroundImage = "url('" + photos[i] + "')"; i = (i + 1) % photos.length; }
     show();
     setInterval(show, 4000);
   </script>
+  <script src="nav.js"></script>
+  <link rel="stylesheet" href="mobile.css">
 </body>
 </html>
