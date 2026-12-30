@@ -38,6 +38,7 @@
   <h1>Admin</h1>
   <p id="message" role="status">Loading...</p>
   <div id="reports"></div>
+  <div id="sellers"></div>
   <div id="results"></div>
 </main>
 
@@ -127,6 +128,29 @@
     }
   }
 
+  async function listSellers() {
+    const box = document.getElementById('sellers');
+    const sellers = await db.from('sellers').select('*, athlete_accounts(full_name)').order('approved');
+    const flagged = await db.from('product_reports').select('*, products(name)');
+    box.replaceChildren();
+    const problem = sellers.error || flagged.error;
+    if (problem) { add(box, 'p', 'Sellers: ' + problem.message); return; }
+    const row = (text, buttons) => {
+      add(box, 'p', text);
+      for (const [label, run] of buttons) add(box, 'button', label).addEventListener('click', async () => {
+        const { error } = await run();
+        if (error) message.textContent = error.message; else listSellers();
+      });
+    };
+    add(box, 'h2', 'Sellers');
+    for (const s of sellers.data) row(s.business_name + ' (' + s.athlete_accounts.full_name + ') | ' + (s.approved ? 'APPROVED' : 'WAITING'),
+      [[s.approved ? 'Remove seller' : 'Approve seller', () => db.from('sellers').update({ approved: !s.approved }).eq('id', s.id)]]);
+    add(box, 'h2', flagged.data.length + ' product reports');
+    for (const r of flagged.data) row(r.products.name + ': ' + r.reason, [
+      ['Delete product', () => db.from('products').delete().eq('id', r.product_id)],
+      ['Dismiss', () => db.from('product_reports').delete().eq('id', r.id)]]);
+  }
+
   async function load() {
     if (!db) { message.textContent = 'Could not load. Check your internet and refresh.'; return; }
     const { data: { session } } = await db.auth.getSession();
@@ -136,6 +160,7 @@
     if (!data) { message.textContent = 'This page is for the site admin only.'; return; }
     list();
     listReports();
+    listSellers();
   }
 
   load();

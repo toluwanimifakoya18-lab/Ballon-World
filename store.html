@@ -44,6 +44,10 @@
     <label>Photo (JPG or PNG, under 2 MB) <input type="file" id="photo" accept="image/jpeg,image/png"></label>
     <button type="submit">Add product</button>
   </form>
+  <div id="apply" hidden>
+    <label>Business name <input type="text" id="business" maxlength="80"></label>
+    <button type="button" id="become">Become a seller</button>
+  </div>
   <div id="results"></div>
 </main>
 
@@ -65,7 +69,7 @@
   }
 
   const form = document.getElementById('add');
-  let admin = false;
+  let admin = false, me = null;
 
   async function list() {
     const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
@@ -84,7 +88,13 @@
       add(card, 'h2', p.name);
       add(card, 'p', '\u20a6' + p.price_naira.toLocaleString('en-NG'));
       if (p.description) add(card, 'p', p.description);
-      if (admin) {
+      if (me && p.seller_id !== me && !admin) add(card, 'button', 'Report').addEventListener('click', async () => {
+        const reason = (prompt('Why are you reporting this?') || '').trim();
+        if (!reason) return;
+        const { error } = await db.from('product_reports').insert({ product_id: p.id, reason: reason.slice(0, 300) });
+        alert(error ? error.message : 'Thank you. Your report was sent.');
+      });
+      if (admin || (me && p.seller_id === me)) {
         const button = add(card, 'button', 'Delete');
         button.addEventListener('click', async () => {
           button.disabled = true;
@@ -105,7 +115,7 @@
     message.textContent = 'Adding...';
     let path = null, problem = null;
     if (file) {
-      path = crypto.randomUUID();
+      path = me + '/' + crypto.randomUUID();
       problem = (await db.storage.from('product-photos').upload(path, file, { contentType: file.type })).error;
     }
     if (!problem) problem = (await db.from('products').insert({
@@ -121,7 +131,24 @@
     if (!db) { message.textContent = 'Could not load. Check your internet and refresh.'; return; }
     const { data: { session } } = await db.auth.getSession();
     if (session) admin = (await db.rpc('is_admin')).data === true;
-    form.hidden = !admin;
+    let seller = false;
+    if (session) {
+      me = session.user.id;
+      const { data, error } = await db.from('sellers').select('approved').eq('id', me).maybeSingle();
+      seller = !!data && data.approved;
+      const box = document.getElementById('apply');
+      if (!admin && !seller && !error) {
+        box.hidden = false;
+        const pending = () => box.textContent = 'Your seller request is waiting for approval.';
+        if (data) pending();
+        else document.getElementById('become').addEventListener('click', async () => {
+          const { error } = await db.from('sellers').insert({ business_name: document.getElementById('business').value.trim() });
+          if (error) alert('Sellers must be 18 or above and give a business name.');
+          else pending();
+        });
+      }
+    }
+    form.hidden = !admin && !seller;
     list();
   }
 
