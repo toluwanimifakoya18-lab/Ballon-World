@@ -42,7 +42,7 @@
     <label>Caption <input type="text" name="caption" maxlength="150"></label>
     <button type="submit">Upload</button>
   </form>
-  <div id="results"></div>
+  <div id="results" style="height:85vh;overflow-y:auto;scroll-snap-type:y mandatory"></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -66,6 +66,23 @@
   const athlete = new URLSearchParams(location.search).get('athlete');
   let admin = false, me;
 
+  let pending;
+  function confirmed(id) {
+    const yes = pending === id;
+    pending = id;
+    return yes;
+  }
+
+  // Play the post on screen, and count a view after 2 seconds.
+  const watcher = new IntersectionObserver(entries => entries.forEach(e => {
+    const card = e.target, video = card.querySelector('video');
+    clearTimeout(card.timer);
+    if (e.isIntersecting) {
+      if (video) video.play().catch(() => {});
+      card.timer = setTimeout(() => db.rpc('record_view', { media: card.dataset.id }).then(), 2000);
+    } else if (video) video.pause();
+  }), { threshold: 0.6 });
+
   function action(card, text, run) {
     const button = add(card, 'button', text);
     button.addEventListener('click', async () => {
@@ -83,19 +100,27 @@
     const { data, error } = await query;
     if (error) { message.textContent = error.message; return; }
     message.textContent = data.length ? 'New uploads stay hidden until approved.' : 'Nothing uploaded yet.';
+    const counts = {};
+    ((await db.rpc('view_counts')).data || []).forEach(c => counts[c.media_id] = c.views);
+    watcher.disconnect();
     results.replaceChildren();
     for (const p of data) {
       const card = add(results, 'article', '');
-      card.style.cssText = 'background:#12284f;padding:16px;border-radius:10px;margin-top:16px';
+      card.style.cssText = 'height:85vh;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;' +
+        'background:#08142b;padding:12px;border-radius:14px;margin-bottom:12px';
       const el = add(card, p.kind === 'video' ? 'video' : 'img', '');
-      el.style.cssText = 'width:100%;border-radius:8px';
-      if (p.kind === 'video') el.controls = true; else el.alt = p.caption || 'Athlete photo';
+      el.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:contain;background:#000';
+      if (p.kind === 'video') { el.controls = true; el.loop = true; el.muted = true; el.playsInline = true; } else el.alt = p.caption || 'Athlete photo';
       db.storage.from('athlete-media').createSignedUrl(p.path, 3600).then(r => { if (r.data) el.src = r.data.signedUrl; });
+      card.dataset.id = p.id;
+      watcher.observe(card);
       if (p.caption) add(card, 'p', p.caption);
+      if (p.id in counts) add(card, 'p', '\ud83d\udc41 ' + counts[p.id] + (counts[p.id] === 1 ? ' view' : ' views'));
       add(card, 'p', p.approved ? 'Approved' : 'Waiting for approval');
       if (admin) action(card, p.approved ? 'Hide' : 'Approve', async () =>
         (await db.from('athlete_media').update({ approved: !p.approved }).eq('id', p.id)).error);
       if (admin || p.athlete_id === me) action(card, 'Delete', async () =>
+        !confirmed(p.id) ? { message: 'Tap Delete again to remove this post.' } :
         (await db.storage.from('athlete-media').remove([p.path])).error ||
         (await db.from('athlete_media').delete().eq('id', p.id)).error);
     }
