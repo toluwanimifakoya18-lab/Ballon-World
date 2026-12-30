@@ -74,7 +74,7 @@
     try {
       const { data, error } = await db.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
       if (error) message.textContent = error.message;
-      else showUser(data.user);
+      else location.href = 'index.html';
     } catch (err) {
       message.textContent = 'Something went wrong. Check your internet and try again.';
     }
