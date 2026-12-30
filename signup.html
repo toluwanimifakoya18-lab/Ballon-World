@@ -55,6 +55,7 @@
     </div>
     <label>Email <input type="email" name="email" autocomplete="email" required></label>
     <label>Password (at least 8 characters) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <label><input type="checkbox" name="terms" required> I agree to the <a href="policy.html" target="_blank" style="color:#ff7a00">privacy policy and terms</a></label>
     <button type="submit">Create account</button>
     <p id="message" role="status"></p>
   </form>
@@ -118,7 +119,7 @@
     if (problem) { message.textContent = problem; return; }
     button.disabled = true;
     message.textContent = 'Creating your account...';
-    const options = { data: { full_name: f.get('name'), role: f.get('role'), dob: f.get('dob') } };
+    const options = { data: { full_name: f.get('name'), role: f.get('role'), dob: f.get('dob'), accepted_terms: new Date().toISOString() } };
     const d = options.data;
     if (f.get('parent')) { d.opened_by_parent = true; d.child_name = f.get('child_name'); }
     else if (ageFrom(f.get('dob')) < 18) { d.parent_email = f.get('parent_email'); d.parent_approved = false; }

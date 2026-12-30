@@ -34,7 +34,6 @@
           : ['\ud83d\udd0d', 'Find athletes', 'Search by sport, position and location', 'search.html'],
         ...(role === 'athlete' ? [['\ud83c\udfac', 'My posts', 'Upload photos and videos', 'media.html']] : []),
         ['\u2709\ufe0f', 'Requests', 'Messages between scouts and athletes', 'requests.html'],
-        ['\ud83d\udcac', 'Forums', 'Talk sports with others', 'forums.html'],
         ['\ud83d\udecd\ufe0f', 'Store', 'Browse sports equipment', 'store.html'],
         ['\ud83d\udc64', 'My account', 'View your details or log out', 'login.html']
       ];
