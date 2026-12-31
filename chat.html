@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat | Ballon World</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #0b1c3a; color: #fff; min-height: 100vh; }
+  nav { display: flex; justify-content: space-between; padding: 16px 40px; background: #08142b; }
+  nav a { color: #fff; text-decoration: none; }
+  nav .logo { font-size: 24px; font-weight: bold; color: #ff7a00; }
+  main { max-width: 440px; margin: 40px auto; padding: 0 20px; }
+  h1 { margin-bottom: 24px; }
+  label { display: block; margin-bottom: 16px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=file] {
+    width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border-radius: 6px;
+    border: 2px solid #2a4478; background: #12284f; color: #fff; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
+  fieldset { border: none; margin-bottom: 24px; }
+  legend { margin-bottom: 8px; }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .roles label { margin: 0; padding: 14px 4px; text-align: center; background: #12284f; border-radius: 6px; cursor: pointer; border: 2px solid #2a4478; }
+  .roles label:has(input:checked) { border-color: #ff7a00; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; background: #ff7a00; color: #08142b; cursor: pointer; }
+  [hidden] { display: none !important; }
+  #logout { margin-top: 16px; }
+  #message { margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="index.html">Ballon World</a>
+  <a href="login.html">Account</a>
+</nav>
+
+<main>
+  <h1>Chat</h1>
+  <p id="message" role="status">Loading...</p>
+  <p><a href="requests.html" style="color:#ff7a00">Back to requests</a></p>
+  <div id="results"></div>
+  <form id="send" hidden>
+    <label>Message <textarea name="body" rows="2" maxlength="1000" required></textarea></label>
+    <button type="submit">Send</button>
+    <button type="button" id="flag">Report and close chat</button>
+  </form>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  const db = window.supabase && window.supabase.createClient(
+    'https://mxqdzdofrfhvdrzqvqop.supabase.co',
+    'sb_publishable_DyBVTzLh2zwwZ-NGr0_3sg_q2loh_pN');
+
+  const message = document.getElementById('message');
+  const results = document.getElementById('results');
+
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.style.marginBottom = '8px';
+    parent.appendChild(el);
+    return el;
+  }
+
+  const form = document.getElementById('send');
+  const chat = new URLSearchParams(location.search).get('c');
+  let me, seen = -1;
+
+  async function thread() {
+    const { data, error } = await db.from('messages').select('*').eq('request_id', chat).order('created_at');
+    if (error) { message.textContent = error.message; return; }
+    if (data.length === seen) return;
+    seen = data.length;
+    message.textContent = data.length ? '' : 'No messages here yet.';
+    results.replaceChildren();
+    for (const m of data) {
+      const bubble = add(results, 'article', m.body);
+      bubble.style.cssText = 'padding:10px 14px;margin:8px 0;max-width:85%;white-space:pre-wrap;' +
+        (m.sender_id === me ? 'margin-left:auto;border-color:#ff6a13!important' : '');
+    }
+  }
+
+  async function directory() {
+    const { data, error } = await db.rpc('athlete_directory');
+    if (error) { message.textContent = error.message; return; }
+    message.textContent = data.length ? 'Athletes you can connect with' : 'No athletes to show. This list is for approved adult athletes.';
+    for (const p of data) {
+      const card = add(results, 'article', '');
+      card.style.cssText = 'padding:14px;margin-top:12px';
+      add(card, 'h2', p.name);
+      add(card, 'p', [p.sport, p.location].filter(Boolean).join(' | '));
+      add(card, 'button', 'Connect').addEventListener('click', async () => {
+        const note = (prompt('Say hello (10 to 500 characters)') || '').trim();
+        if (!note) return;
+        const { error } = await db.rpc('send_request', { athlete: p.id, note });
+        alert(error ? error.message : 'Request sent.');
+      });
+    }
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const { error } = await db.from('messages').insert({ request_id: chat, body: form.elements.body.value.trim() });
+    if (error) alert('Message not sent. The chat may be closed.');
+    else { form.reset(); thread(); }
+  });
+
+  document.getElementById('flag').addEventListener('click', async () => {
+    if (!confirm('Report this chat to the admin and close it?')) return;
+    const { error } = await db.rpc('report_chat', { chat });
+    if (error) alert(error.message); else location.href = 'requests.html';
+  });
+
+  async function load() {
+    if (!db) { message.textContent = 'Could not load. Check your internet and refresh.'; return; }
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { location.href = 'login.html'; return; }
+    me = session.user.id;
+    if (!chat) { directory(); return; }
+    form.hidden = (await db.rpc('in_chat', { chat })).data !== true;
+    thread();
+    setInterval(thread, 5000);
+  }
+
+  load();
+</script>
+<link rel="stylesheet" href="mobile.css">
+</body>
+</html>

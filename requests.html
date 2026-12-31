@@ -37,6 +37,7 @@
 <main>
   <h1>Contact requests</h1>
   <p id="message" role="status">Loading...</p>
+  <p><a href="chat.html" style="color:#ff7a00">Find athletes to connect with</a></p>
   <div id="results"></div>
 </main>
 
@@ -69,6 +70,10 @@
       add(card, 'p', r.message);
       add(card, 'p', 'Status: ' + r.status);
       if (r.scout_email) add(card, 'p', 'Scout: ' + r.scout_email + ' | Athlete: ' + r.athlete_email);
+      if (r.status === 'accepted' || r.status === 'reported') {
+        const open = add(card, 'a', 'Open chat');
+        open.href = 'chat.html?c=' + r.id; open.style.cssText = 'display:block;color:#ff7a00';
+      }
       if (!r.mine_to_answer) continue;
       const choices = r.status === 'pending'
         ? [['Accept (shares your email)', 'accepted'], ['Decline', 'declined'], ['Report', 'reported']]

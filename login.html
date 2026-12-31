@@ -64,7 +64,7 @@
     if (info.role === 'athlete') message.insertAdjacentHTML('beforeend', ' <a href="profile.html" style="color:#ff7a00">Edit my profile</a>');
   }
 
-  if (db) db.auth.getSession().then(({ data }) => { if (data.session) showUser(data.session.user); });
+  if (db) db.auth.getSession().then(({ data }) => { if (data.session) location.replace('profile.html'); });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();

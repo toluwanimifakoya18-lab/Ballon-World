@@ -13,7 +13,7 @@
     const user = session.user;
     const name = user.user_metadata.full_name || user.email;
     const link = document.createElement('a');
-    link.href = 'login.html';
+    link.href = 'profile.html';
     link.title = 'My account: ' + name;
     link.textContent = name.charAt(0).toUpperCase();
     link.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;' +
@@ -29,13 +29,12 @@
         ? 'Keep your profile fresh and show what you can do.' : 'Discover your next talent.';
 
       const cards = [
-        role === 'athlete'
-          ? ['\u2b50', 'My profile', 'Update your photo, skills and highlights', 'profile.html']
-          : ['\ud83d\udd0d', 'Find athletes', 'Search by sport, position and location', 'search.html'],
+        ...(role === 'athlete' ? [] : [['\ud83d\udd0d', 'Find athletes', 'Search by sport, position and location', 'search.html']]),
         ...(role === 'athlete' ? [['\ud83c\udfac', 'My posts', 'Upload photos and videos', 'media.html']] : []),
         ['\u2709\ufe0f', 'Requests', 'Messages between scouts and athletes', 'requests.html'],
+        ['\ud83d\udcac', 'Forums', 'Talk sports with others', 'forums.html'],
         ['\ud83d\udecd\ufe0f', 'Store', 'Browse sports equipment', 'store.html'],
-        ['\ud83d\udc64', 'My account', 'View your details or log out', 'login.html']
+        ['\ud83d\udc64', 'My account', 'Your profile, details and log out', 'profile.html']
       ];
       if ((await db.rpc('is_admin')).data === true)
         cards.push(['\ud83d\udee1\ufe0f', 'Admin', 'Review and approve accounts', 'admin.html'],

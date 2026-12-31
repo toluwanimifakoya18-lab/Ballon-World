@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My profile | Ballon World</title>
+<title>My account | Ballon World</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, sans-serif; background: #0b1c3a; color: #fff; min-height: 100vh; }
@@ -35,7 +35,8 @@
 </nav>
 
 <main>
-  <h1>My athlete profile</h1>
+  <h1>My account</h1>
+  <p id="details" style="margin-bottom:12px"></p>
   <p id="message" role="status">Loading...</p>
   <form id="profile" hidden>
     <img id="preview" alt="Your profile photo" hidden style="width:140px;height:140px;object-fit:cover;border-radius:50%;margin-bottom:16px">
@@ -48,6 +49,7 @@
     <label>YouTube highlight link <input type="url" name="video_url"></label>
     <button type="submit">Save profile</button>
   </form>
+  <button type="button" id="logout" hidden style="margin-top:20px">Log out</button>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -72,9 +74,14 @@
     const { data: { session } } = await db.auth.getSession();
     if (!session) { location.href = 'login.html'; return; }
     id = session.user.id;
+    const info = session.user.user_metadata;
+    document.getElementById('details').textContent = [info.full_name, info.role, session.user.email].filter(Boolean).join(' | ');
+    const out = document.getElementById('logout');
+    out.hidden = false;
+    out.onclick = async () => { await db.auth.signOut(); location.href = 'index.html'; };
     const account = await db.from('athlete_accounts').select('role').eq('id', id).maybeSingle();
     if (account.error) { message.textContent = account.error.message; return; }
-    if (!account.data || account.data.role !== 'athlete') { message.textContent = 'Only athlete accounts have this page.'; return; }
+    if (!account.data || account.data.role !== 'athlete') { message.textContent = ''; return; }
     const { data, error } = await db.from('athlete_profiles').select('*').eq('id', id).maybeSingle();
     if (error) { message.textContent = error.message; return; }
     if (data) {
