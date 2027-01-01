@@ -71,6 +71,7 @@
       add(card, 'p', p.role + ' | ' + (p.approved ? 'APPROVED' : 'WAITING') + ' | born ' + p.dob);
       add(card, 'p', 'Account: ' + p.full_name + ', ' + p.email);
       if (p.parent_email) add(card, 'p', 'Parent: ' + p.parent_email);
+      if (p.organisation) add(card, 'p', 'Organisation: ' + p.organisation + ' | Scouts: ' + p.scout_sports + ' | ' + p.state);
       for (const [label, value] of [['Sport', p.sport], ['Position', p.position], ['Location', p.location], ['Bio', p.bio], ['Skills', p.skills]])
         if (value) add(card, 'p', label + ': ' + value);
       if (p.video_url) {

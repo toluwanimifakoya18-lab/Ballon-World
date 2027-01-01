@@ -42,11 +42,15 @@
     <img id="preview" alt="Your profile photo" hidden style="width:140px;height:140px;object-fit:cover;border-radius:50%;margin-bottom:16px">
     <label>Photo (JPG or PNG, under 2 MB) <input type="file" id="photo" accept="image/jpeg,image/png"></label>
     <div id="athleteFields"></div>
-<script src="fields.js"></script>
     <button type="submit">Save profile</button>
+  </form>
+  <form id="scoutForm" hidden>
+    <div id="scoutFields"></div>
+    <button type="submit">Save details</button>
   </form>
   <button type="button" id="logout" hidden style="margin-top:20px">Log out</button>
 </main>
+<script src="fields.js"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -77,7 +81,18 @@
     out.onclick = async () => { await db.auth.signOut(); location.href = 'index.html'; };
     const account = await db.from('athlete_accounts').select('role').eq('id', id).maybeSingle();
     if (account.error) { message.textContent = account.error.message; return; }
-    if (!account.data || account.data.role !== 'athlete') { message.textContent = ''; return; }
+    if (!account.data || account.data.role !== 'athlete') { message.textContent = '';
+      const sf = document.getElementById('scoutForm'), names = ['organisation', 'scout_sports', 'state'];
+      const mine = await db.from('athlete_accounts').select(names.join()).eq('id', id).maybeSingle();
+      if (mine.error) { message.textContent = mine.error.message; return; }
+      names.forEach(n => sf.elements[n].value = (mine.data && mine.data[n]) || '');
+      sf.hidden = false;
+      sf.onsubmit = async e => {
+        e.preventDefault();
+        const [org, sports, new_state] = names.map(n => sf.elements[n].value.trim());
+        const { error } = await db.rpc('update_scout', { org, sports, new_state });
+        message.textContent = error ? error.message : 'Saved. Changes need approval again.';
+      }; return; }
     const { data, error } = await db.from('athlete_profiles').select('*').eq('id', id).maybeSingle();
     if (error) { message.textContent = error.message; return; }
     if (data) {

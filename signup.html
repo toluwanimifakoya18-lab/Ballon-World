@@ -55,16 +55,20 @@
     </div>
     <label>Email <input type="email" name="email" autocomplete="email" required></label>
     <label>Password (at least 8 characters) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <fieldset id="scoutBox" disabled hidden>
+      <legend>Your scouting details</legend>
+      <div id="scoutFields"></div>
+    </fieldset>
     <fieldset id="athleteBox" disabled hidden>
       <legend>Your athlete profile</legend>
       <div id="athleteFields"></div>
-<script src="fields.js"></script>
     </fieldset>
     <label><input type="checkbox" name="terms" required> I agree to the <a href="policy.html" target="_blank" style="color:#ff7a00">privacy policy and terms</a></label>
     <button type="submit">Create account</button>
     <p id="message" role="status"></p>
   </form>
 </main>
+<script src="fields.js"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -93,6 +97,8 @@
     const athlete = form.elements.role.value === 'athlete';
     const box = document.getElementById('athleteBox');
     box.hidden = box.disabled = !athlete;
+    const scoutBox = document.getElementById('scoutBox');
+    scoutBox.hidden = scoutBox.disabled = !['scout', 'agent'].includes(form.elements.role.value);
     document.getElementById('parentBox').hidden = !athlete;
     if (!athlete) parent.checked = false;
     const age = dob.value ? ageFrom(dob.value) : null;
@@ -128,6 +134,8 @@
     message.textContent = 'Creating your account...';
     const options = { data: { full_name: f.get('name'), role: f.get('role'), dob: f.get('dob'), accepted_terms: new Date().toISOString() } };
     const d = options.data;
+    if (f.get('role') !== 'athlete') d.scout = Object.fromEntries(
+      ['organisation','scout_sports','state'].map(n => [n, (f.get(n) || '').trim()]));
     if (f.get('role') === 'athlete') d.profile = Object.fromEntries(
       ['sport','position','location','level','height_cm','dominant','skills','bio','video_url'].map(n => [n, (f.get(n) || '').trim()]));
     if (f.get('parent')) { d.opened_by_parent = true; d.child_name = f.get('child_name'); }
