@@ -13,7 +13,7 @@
   main { max-width: 440px; margin: 40px auto; padding: 0 20px; }
   h1 { margin-bottom: 24px; }
   label { display: block; margin-bottom: 16px; }
-  input[type=text], input[type=email], input[type=password], input[type=url], input[type=file], textarea {
+  input[type=text], input[type=email], input[type=password], input[type=url], input[type=file], select, input[type=number], textarea {
     width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border-radius: 6px;
     border: 2px solid #2a4478; background: #12284f; color: #fff; }
   input:focus-visible, button:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
@@ -41,12 +41,8 @@
   <form id="profile" hidden>
     <img id="preview" alt="Your profile photo" hidden style="width:140px;height:140px;object-fit:cover;border-radius:50%;margin-bottom:16px">
     <label>Photo (JPG or PNG, under 2 MB) <input type="file" id="photo" accept="image/jpeg,image/png"></label>
-    <label>Sport <input type="text" name="sport" maxlength="40" required></label>
-    <label>Position or event <input type="text" name="position" maxlength="40"></label>
-    <label>City or state only <input type="text" name="location" maxlength="60"></label>
-    <label>Short bio (no phone, email, address or school) <textarea name="bio" maxlength="500" rows="4"></textarea></label>
-    <label>Skills <input type="text" name="skills" maxlength="200"></label>
-    <label>YouTube highlight link <input type="url" name="video_url"></label>
+    <div id="athleteFields"></div>
+<script src="fields.js"></script>
     <button type="submit">Save profile</button>
   </form>
   <button type="button" id="logout" hidden style="margin-top:20px">Log out</button>
@@ -61,7 +57,7 @@
   const form = document.getElementById('profile');
   const message = document.getElementById('message');
   const preview = document.getElementById('preview');
-  const fields = ['sport', 'position', 'location', 'bio', 'skills', 'video_url'];
+  const fields = ['sport', 'position', 'location', 'bio', 'skills', 'video_url', 'level', 'height_cm', 'dominant'];
   let id, hasPhoto = false;
 
   async function showPhoto() {
@@ -85,7 +81,11 @@
     const { data, error } = await db.from('athlete_profiles').select('*').eq('id', id).maybeSingle();
     if (error) { message.textContent = error.message; return; }
     if (data) {
-      fields.forEach(n => form.elements[n].value = data[n] || '');
+      fields.forEach(n => {
+        const el = form.elements[n], value = String(data[n] || '');
+        if (el.tagName === 'SELECT' && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value));
+        el.value = value;
+      });
       hasPhoto = data.has_photo;
       if (hasPhoto) showPhoto();
     }
@@ -104,6 +104,7 @@
     }
     const row = { id, has_photo: hasPhoto };
     fields.forEach(n => row[n] = form.elements[n].value.trim());
+    row.height_cm = row.height_cm ? Number(row.height_cm) : null;
     const { error } = await db.from('athlete_profiles').upsert(row);
     message.textContent = error ? error.message : 'Profile saved.';
     if (!error && file) showPhoto();

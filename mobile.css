@@ -75,3 +75,6 @@ body.has-tabs { padding-bottom: 80px !important; }
 /* Login and sign-up card */
 #login, #signup { background: rgba(16,29,51,.92); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
 #message:not(:empty) { margin: 12px 0; }
+
+select { width: 100%; margin-top: 6px; padding: 12px; font: inherit; font-size: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+#athleteBox { border: none; padding: 0; min-width: 0; }

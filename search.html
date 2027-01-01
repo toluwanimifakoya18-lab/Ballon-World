@@ -89,7 +89,7 @@
         db.storage.from('athlete-photos').createSignedUrl(p.id, 600).then(r => { if (r.data) img.src = r.data.signedUrl; });
       }
       add(card, 'h2', p.name);
-      add(card, 'p', [p.sport, p.pos, p.location, p.age_group].filter(Boolean).join(' | '));
+      add(card, 'p', [p.sport, p.pos, p.level, p.location, p.height_cm && p.height_cm + ' cm', p.dominant && p.dominant + ' side', p.age_group].filter(Boolean).join(' | '));
       if (p.bio) add(card, 'p', p.bio);
       if (p.skills) add(card, 'p', 'Skills: ' + p.skills);
       const posts = add(card, 'a', 'View photos and videos');

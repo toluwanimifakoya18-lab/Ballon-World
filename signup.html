@@ -13,7 +13,7 @@
   main { max-width: 440px; margin: 40px auto; padding: 0 20px; }
   h1 { margin-bottom: 24px; }
   label { display: block; margin-bottom: 16px; }
-  input[type=text], input[type=email], input[type=password], input[type=date] {
+  input[type=text], input[type=email], input[type=password], input[type=date], input[type=number], input[type=url], select, textarea {
     width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border-radius: 6px;
     border: 2px solid #2a4478; background: #12284f; color: #fff; }
   input:focus-visible, button:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
@@ -55,6 +55,11 @@
     </div>
     <label>Email <input type="email" name="email" autocomplete="email" required></label>
     <label>Password (at least 8 characters) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <fieldset id="athleteBox" disabled hidden>
+      <legend>Your athlete profile</legend>
+      <div id="athleteFields"></div>
+<script src="fields.js"></script>
+    </fieldset>
     <label><input type="checkbox" name="terms" required> I agree to the <a href="policy.html" target="_blank" style="color:#ff7a00">privacy policy and terms</a></label>
     <button type="submit">Create account</button>
     <p id="message" role="status"></p>
@@ -86,6 +91,8 @@
 
   function update() {
     const athlete = form.elements.role.value === 'athlete';
+    const box = document.getElementById('athleteBox');
+    box.hidden = box.disabled = !athlete;
     document.getElementById('parentBox').hidden = !athlete;
     if (!athlete) parent.checked = false;
     const age = dob.value ? ageFrom(dob.value) : null;
@@ -121,6 +128,8 @@
     message.textContent = 'Creating your account...';
     const options = { data: { full_name: f.get('name'), role: f.get('role'), dob: f.get('dob'), accepted_terms: new Date().toISOString() } };
     const d = options.data;
+    if (f.get('role') === 'athlete') d.profile = Object.fromEntries(
+      ['sport','position','location','level','height_cm','dominant','skills','bio','video_url'].map(n => [n, (f.get(n) || '').trim()]));
     if (f.get('parent')) { d.opened_by_parent = true; d.child_name = f.get('child_name'); }
     else if (ageFrom(f.get('dob')) < 18) { d.parent_email = f.get('parent_email'); d.parent_approved = false; }
     if (location.protocol.startsWith('http')) options.emailRedirectTo = new URL('index.html', location.href).href;
