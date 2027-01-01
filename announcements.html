@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Announcements | Ballon World</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #0b1c3a; color: #fff; min-height: 100vh; }
+  nav { display: flex; justify-content: space-between; padding: 16px 40px; background: #08142b; }
+  nav a { color: #fff; text-decoration: none; }
+  nav .logo { font-size: 24px; font-weight: bold; color: #ff7a00; }
+  main { max-width: 440px; margin: 40px auto; padding: 0 20px; }
+  h1 { margin-bottom: 24px; }
+  label { display: block; margin-bottom: 16px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=file] {
+    width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border-radius: 6px;
+    border: 2px solid #2a4478; background: #12284f; color: #fff; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
+  fieldset { border: none; margin-bottom: 24px; }
+  legend { margin-bottom: 8px; }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .roles label { margin: 0; padding: 14px 4px; text-align: center; background: #12284f; border-radius: 6px; cursor: pointer; border: 2px solid #2a4478; }
+  .roles label:has(input:checked) { border-color: #ff7a00; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; background: #ff7a00; color: #08142b; cursor: pointer; }
+  [hidden] { display: none !important; }
+  #logout { margin-top: 16px; }
+  #message { margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="index.html">Ballon World</a>
+  <a href="login.html">Account</a>
+</nav>
+
+<main>
+  <h1>Announcements</h1>
+  <p id="message" role="status">Loading...</p>
+  <form id="topic" hidden>
+    <label>Sport <select name="sport" required><option value="">Choose...</option><option>Football</option><option>Basketball</option><option>Athletics</option><option>Tennis</option><option>Volleyball</option><option>Badminton</option><option>Table tennis</option><option>Swimming</option><option>Boxing</option><option>Other</option></select></label>
+    <label>State <select name="state"><option value="">All states</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT (Abuja)</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option><option>Outside Nigeria</option></select></label>
+    <label>Title <input type="text" name="title" minlength="3" maxlength="80" required></label>
+    <label>Details <textarea name="body" rows="4" minlength="10" maxlength="1000" required></textarea></label>
+    <button type="submit">Post announcement</button>
+  </form>
+  <div id="results"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  const db = window.supabase && window.supabase.createClient(
+    'https://mxqdzdofrfhvdrzqvqop.supabase.co',
+    'sb_publishable_DyBVTzLh2zwwZ-NGr0_3sg_q2loh_pN');
+
+  const message = document.getElementById('message');
+  const results = document.getElementById('results');
+
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.style.marginBottom = '8px';
+    parent.appendChild(el);
+    return el;
+  }
+
+  const form = document.getElementById('topic');
+  let admin = false;
+
+  async function run(item, what) {
+    const { error } = await db.rpc('announcement_action', { item, what });
+    if (error) alert(error.message); else await list();
+    return !error;
+  }
+
+  async function list() {
+    const { data, error } = await db.rpc('announcement_list');
+    if (error) { message.textContent = error.message; return; }
+    message.textContent = data.length ? 'Never pay anyone for a trial or a place.' : 'No announcements for you yet.';
+    results.replaceChildren();
+    for (const p of data) {
+      const card = add(results, 'article', '');
+      card.style.cssText = 'padding:14px;margin-top:12px;white-space:pre-wrap';
+      add(card, 'h2', p.title);
+      add(card, 'p', [p.sport, p.state || 'All states'].join(' | '));
+      add(card, 'p', p.body);
+      add(card, 'strong', [p.author, p.organisation].filter(Boolean).join(', '));
+      const button = (text, fn) => add(card, 'button', text).addEventListener('click', fn);
+      if (admin) {
+        add(card, 'p', 'Reported by ' + p.flags + (p.for_minors ? ' | visible to under-18s' : ' | adults only'));
+        button(p.for_minors ? 'Hide from under-18s' : 'Allow under-18s', () => run(p.id, 'minors'));
+      }
+      if (p.mine || admin) button('Delete', () => { if (confirm('Delete this announcement?')) run(p.id, 'delete'); });
+      else button('Report', () => run(p.id, 'report').then(ok => ok && alert('Reported. Thank you.')));
+    }
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const { error } = await db.rpc('announce', { a_title: f.get('title').trim(), a_body: f.get('body').trim(),
+      a_sport: f.get('sport'), a_state: f.get('state') });
+    if (error) alert(error.message); else { form.reset(); list(); }
+  });
+
+  async function load() {
+    if (!db) { message.textContent = 'Could not load. Check your internet and refresh.'; return; }
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { location.href = 'login.html'; return; }
+    admin = (await db.rpc('is_admin')).data === true;
+    form.hidden = (await db.rpc('is_approved_scout')).data !== true;
+    list();
+  }
+
+  load();
+</script>
+<link rel="stylesheet" href="mobile.css">
+<script src="app.js"></script>
+</body>
+</html>
